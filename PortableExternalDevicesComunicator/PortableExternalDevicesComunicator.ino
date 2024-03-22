@@ -104,7 +104,7 @@ unsigned long _disableCallTime = 0;
 
 char _prefix[4] = "+39";
 
-char _phoneNumber[11] = { '3','2','0','2','4','4','5','6','4','9' };
+char _phoneNumber[11] = { '3','2','0','2','4','4','5','6','4','9','\0'};
 
 char _phoneNumberAlternative[11];
 
@@ -168,9 +168,9 @@ char problematicDevice[4];
 
 //MyBlueTooth btSerial(&Serial, bluetoothKeyPin, bluetoothTransistorPin, 38400, 9600);
 
-#define _HARDWARE_CODE
-
-#define _DEBUG
+//#define _HARDWARE_CODE
+//
+//#define _DEBUG
 
 void setup()
 {
@@ -573,7 +573,10 @@ void listOfSmsCommands(String command)
     if (command.startsWith("#"))
     {
         command.substring(1).toCharArray(_phoneNumber, 11);
-        //Serial.print(F("_phne.Num: ")); Serial.println(_phoneNumber);
+#ifdef _DEBUG
+        Serial.print(F("num.changed : ")); Serial.println(_phoneNumber);
+#endif // _DEBUG
+        callSim900();
     }
 
     if (command == F("Ac"))

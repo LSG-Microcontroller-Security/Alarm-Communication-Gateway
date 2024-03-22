@@ -116,6 +116,9 @@
   <ItemGroup>
     <ClInclude Include="__vm\.PortableExternalDevicesComunicator.vsarduino.h" />
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="Manual.txt" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
