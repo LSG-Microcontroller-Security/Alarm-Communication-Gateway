@@ -522,11 +522,9 @@ void readIncomingSMS()
                 mySim900.ATCommand(commandSmsDelete);
 
 
-                //Serial.print(F("del.sms ")); Serial.println(number);
-
-
                 delay(3000);
 
+                //used to change number by sms.
                 if (response[0] != '#')
                 {
                     if (response.substring(36, 46) != _phoneNumber &&
@@ -571,7 +569,7 @@ void listOfSmsCommands(String command)
         setTime(hour.toInt(), minute.toInt(), 1, 1, 1, 2019);
         callSim900();
     }
-
+    //used to change number by sms.
     if (command.startsWith("#"))
     {
         command.substring(1).toCharArray(_phoneNumber, 11);
