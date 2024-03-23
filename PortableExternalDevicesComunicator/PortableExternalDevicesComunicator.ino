@@ -68,13 +68,6 @@ unsigned long minutesConverter(uint16_t minutes);
 
 char version[15] = "X01 1.00-RTM";
 
-ActivityManager _delayForTemperature(2 * 60);
-
-ActivityManager _delayForVoltage(5 * 60);
-
-//ActivityManager _delayForFreeRam(60);
-
-ActivityManager _delayForSms(2 * 60);
 
 //ActivityManager* _delayForSignalStrength = new ActivityManager(30);
 
@@ -92,11 +85,6 @@ const byte _addressStartBufPhoneNumberAlternative = 54;
 
 const byte _addressOffSetTemperature = 92;
 
-bool _isBlueLedDisable = true;
-
-bool _isDisableCall = false;
-
-bool _isDisableCallWithTime = false;
 
 unsigned long _disableCallDuration = minutesConverter(15);
 
@@ -135,8 +123,10 @@ char _bufTemperatureMax[BUFSIZETEMPERATUREMAX];
 const int BUFSIZEOFFSETTEMPERATURE = 5;
 char _bufOffSetTemperature[BUFSIZEOFFSETTEMPERATURE];
 
+char problematicDevice[4];  
 
-//---------------------------------------------       PINS USED  Start ----------------------------------------------------------
+
+//---------------------------------------------       PINS USED  Start --------------------------------
 
 static const uint8_t softwareSerialExternalDevicesTxPort = A5;
 
@@ -144,37 +134,44 @@ static const uint8_t softwareSerialExternalDevicesRxPort = A4;
 
 static const uint8_t softwareSerialExternalDevicesPinAlarm = A2;
 
-static const uint8_t bluetoothKeyPin = 10;
-
-static const uint8_t bluetoothTransistorPin = 6;
-
 static const byte _pin_powerLed = 13;
 
 static const byte _pin_rxSIM900 = 7;
 
 static const byte _pin_txSIM900 = 8;
 
-//---------------------------------------------       PINS USED END   ----------------------------------------------------------
+//-----------------------------------------------------------------------------------------------------
+
+//--------------------------------------------------PROGRAM MODE SECTION ------------------------------
+
+#define _HARDWARE_CODE
+
+#define _DEBUG
 
 bool _isBTEnable = true;
 
-unsigned long _btTimeConfiguration = 0;
+bool _isBlueLedDisable = true;
 
-uint8_t minute_wait_bluetooth = 5;
+bool _isDisableCall = false;
 
-char problematicDevice[4];
+bool _isDisableCallWithTime = false;
 
+ActivityManager _delayForTemperature(2 * 60);
 
+ActivityManager _delayForVoltage(5 * 60);
 
-//MyBlueTooth btSerial(&Serial, bluetoothKeyPin, bluetoothTransistorPin, 38400, 9600);
+ActivityManager _delayForFreeRam(60);
 
-//#define _HARDWARE_CODE
-//
-//#define _DEBUG
+#ifdef _DEBUG
+ActivityManager _delayForSms(30);
+#else
+ActivityManager _delayForSms(2 * 60);
+#endif
+
+//-------------------------------------------------------------------------------------------------------
 
 void setup()
 {
-
     Serial.begin(9600);
 
 #ifdef _DEBUG
@@ -195,6 +192,7 @@ void setup()
 
     blinkLed();
 }
+bool delete_all_sms = true;
 
 void loop()
 {
@@ -207,6 +205,26 @@ void loop()
     }
 
     readIncomingSMS();
+
+    if (isPM() && delete_all_sms)
+    {
+        smsInit();
+#ifdef _DEBUG
+        Serial.println(F("del.all.sms"));
+#endif // _DEBUG
+        delete_all_sms = false;
+    }
+    else if(isAM() && !delete_all_sms)
+    {
+        delete_all_sms = true;
+    }
+
+#ifdef _DEBUG
+    if (_delayForFreeRam.IsDelayTimeFinished(true)) 
+    {
+        Serial.println(freeRam());
+    }
+#endif // _DEBUG
 
     /*internalTemperatureActivity();
 
