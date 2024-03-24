@@ -144,9 +144,9 @@ static const byte _pin_txSIM900 = 8;
 
 //--------------------------------------------------PROGRAM MODE SECTION ------------------------------
 
-#define _HARDWARE_CODE
+//#define _HARDWARE_CODE
 
-#define _DEBUG
+//#define _DEBUG
 
 bool _isBTEnable = true;
 
@@ -192,7 +192,7 @@ void setup()
 
     blinkLed();
 }
-bool delete_all_sms = true;
+bool is_on_delete_all_sms = true;
 
 void loop()
 {
@@ -206,19 +206,6 @@ void loop()
 
     readIncomingSMS();
 
-    if (isPM() && delete_all_sms)
-    {
-        smsInit();
-#ifdef _DEBUG
-        Serial.println(F("del.all.sms"));
-#endif // _DEBUG
-        delete_all_sms = false;
-    }
-    else if(isAM() && !delete_all_sms)
-    {
-        delete_all_sms = true;
-    }
-
 #ifdef _DEBUG
     if (_delayForFreeRam.IsDelayTimeFinished(true)) 
     {
@@ -229,6 +216,23 @@ void loop()
     /*internalTemperatureActivity();
 
     voltageActivity();*/
+}
+
+//to validate
+void delete_all_sms()
+{
+    if (isPM() && is_on_delete_all_sms)
+    {
+        smsInit();
+#ifdef _DEBUG
+        Serial.println(F("del.all.sms"));
+#endif // _DEBUG
+        is_on_delete_all_sms = false;
+    }
+    else if (isAM() && !is_on_delete_all_sms)
+    {
+        is_on_delete_all_sms = true;
+    }
 }
 
 void smsInit() {
@@ -260,11 +264,11 @@ void initilizeEEPromData()
 {
     LSG_EEpromRW eepromRW;
 
-    /* #ifdef _HARDWARE_CODE
+     #ifdef _HARDWARE_CODE
      char hardware_code[4] = {};
      eepromRW.eeprom_read_string(500, hardware_code,4);
      Serial.print(F("\r\nhardware_code: "));Serial.println(hardware_code);
-    #endif */
+    #endif 
 
     eepromRW.eeprom_read_string(_addressStartBufPhoneNumber, _phoneNumber, BUFSIZEPHONENUMBER);
 
