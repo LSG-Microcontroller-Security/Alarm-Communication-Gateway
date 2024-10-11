@@ -56,7 +56,6 @@ int temp;
 //#include <pgmStrToRAM.h>
 //#include <ChipTemp.h>
 #include "MyBlueTooth.h"
-#include "BlueToothCommandsUtil.h"
 #include "LSGEEpromRW.h" 
 #include <EEPROM.h> 
 #include <StringFunctions.h>
@@ -75,15 +74,15 @@ String _oldPassword = "";
 
 String _newPassword = "";
 
-const byte _addressStartBufPhoneNumber = 1;
-
-const byte _addressStartBufTemperatureMax = 16;
-
-const byte _addressDBPhoneIsON = 52;
-
-const byte _addressStartBufPhoneNumberAlternative = 54;
-
-const byte _addressOffSetTemperature = 92;
+//const byte _addressStartBufPhoneNumber = 1;
+//
+//const byte _addressStartBufTemperatureMax = 16;
+//
+//const byte _addressDBPhoneIsON = 52;
+//
+//const byte _addressStartBufPhoneNumberAlternative = 54;
+//
+//const byte _addressOffSetTemperature = 92;
 
 
 unsigned long _disableCallDuration = minutesConverter(15);
@@ -104,24 +103,24 @@ uint8_t _tempMax = 0;
 
 unsigned int _offSetTempValue = 324.13;
 
-float _voltageValue = 0;
-
-float _voltageMinValue = 0;
+//float _voltageValue = 0;
+//
+//float _voltageMinValue = 0;
 
 unsigned long _millsStart = 0;
 
-const int BUFSIZEPHONENUMBER = 11;
-
-const int BUFSIZEPHONENUMBERALTERANATIVE = 11;;
-
-const int BUFSIZEDBPHONEON = 2;
-char _bufDbPhoneON[BUFSIZEDBPHONEON];
-
-const int BUFSIZETEMPERATUREMAX = 3;
-char _bufTemperatureMax[BUFSIZETEMPERATUREMAX];
-
-const int BUFSIZEOFFSETTEMPERATURE = 5;
-char _bufOffSetTemperature[BUFSIZEOFFSETTEMPERATURE];
+//const int BUFSIZEPHONENUMBER = 11;
+//
+//const int BUFSIZEPHONENUMBERALTERANATIVE = 11;;
+//
+//const int BUFSIZEDBPHONEON = 2;
+//char _bufDbPhoneON[BUFSIZEDBPHONEON];
+//
+//const int BUFSIZETEMPERATUREMAX = 3;
+//char _bufTemperatureMax[BUFSIZETEMPERATUREMAX];
+//
+//const int BUFSIZEOFFSETTEMPERATURE = 5;
+//char _bufOffSetTemperature[BUFSIZEOFFSETTEMPERATURE];
 
 char problematicDevice[4];  
 
@@ -148,19 +147,19 @@ static const byte _pin_txSIM900 = 8;
 
 //#define _DEBUG
 
-bool _isBTEnable = true;
+//bool _isBTEnable = true;
 
-bool _isBlueLedDisable = true;
+//bool _isBlueLedDisable = true;
 
 bool _isDisableCall = false;
 
 bool _isDisableCallWithTime = false;
+//
+//ActivityManager _delayForTemperature(2 * 60);
 
-ActivityManager _delayForTemperature(2 * 60);
+//ActivityManager _delayForVoltage(5 * 60);
 
-ActivityManager _delayForVoltage(5 * 60);
-
-ActivityManager _delayForFreeRam(60);
+//ActivityManager _delayForFreeRam(60);
 
 #ifdef _DEBUG
 ActivityManager _delayForSms(30);
@@ -192,6 +191,7 @@ void setup()
 
     blinkLed();
 }
+
 bool is_on_delete_all_sms = true;
 
 void loop()
@@ -260,31 +260,31 @@ void smsInit() {
     delay(2000);
 }
 
-void initilizeEEPromData()
-{
-    LSG_EEpromRW eepromRW;
-
-     #ifdef _HARDWARE_CODE
-     char hardware_code[4] = {};
-     eepromRW.eeprom_read_string(500, hardware_code,4);
-     Serial.print(F("\r\nhardware_code: "));Serial.println(hardware_code);
-    #endif 
-
-    eepromRW.eeprom_read_string(_addressStartBufPhoneNumber, _phoneNumber, BUFSIZEPHONENUMBER);
-
-    eepromRW.eeprom_read_string(_addressStartBufPhoneNumberAlternative, _phoneNumberAlternative, BUFSIZEPHONENUMBERALTERANATIVE);
-
-    eepromRW.eeprom_read_string(_addressDBPhoneIsON, _bufDbPhoneON, BUFSIZEDBPHONEON);
-    _phoneNumbers = atoi(&_bufDbPhoneON[0]);
-
-    eepromRW.eeprom_read_string(_addressStartBufTemperatureMax, _bufTemperatureMax, BUFSIZETEMPERATUREMAX);
-    _tempMax = atoi(_bufTemperatureMax);
-
-    eepromRW.eeprom_read_string(_addressOffSetTemperature, _bufOffSetTemperature, BUFSIZEOFFSETTEMPERATURE);
-    _offSetTempValue = atoi(_bufOffSetTemperature);
-
-
-}
+//void initilizeEEPromData()
+//{
+//    LSG_EEpromRW eepromRW;
+//
+//     #ifdef _HARDWARE_CODE
+//     char hardware_code[4] = {};
+//     eepromRW.eeprom_read_string(500, hardware_code,4);
+//     Serial.print(F("\r\nhardware_code: "));Serial.println(hardware_code);
+//    #endif 
+//
+//    eepromRW.eeprom_read_string(_addressStartBufPhoneNumber, _phoneNumber, BUFSIZEPHONENUMBER);
+//
+//    eepromRW.eeprom_read_string(_addressStartBufPhoneNumberAlternative, _phoneNumberAlternative, BUFSIZEPHONENUMBERALTERANATIVE);
+//
+//    eepromRW.eeprom_read_string(_addressDBPhoneIsON, _bufDbPhoneON, BUFSIZEDBPHONEON);
+//    _phoneNumbers = atoi(&_bufDbPhoneON[0]);
+//
+//    eepromRW.eeprom_read_string(_addressStartBufTemperatureMax, _bufTemperatureMax, BUFSIZETEMPERATUREMAX);
+//    _tempMax = atoi(_bufTemperatureMax);
+//
+//    eepromRW.eeprom_read_string(_addressOffSetTemperature, _bufOffSetTemperature, BUFSIZEOFFSETTEMPERATURE);
+//    _offSetTempValue = atoi(_bufOffSetTemperature);
+//
+//
+//}
 
 void inizializePins()
 {
@@ -325,13 +325,14 @@ void callSim900()
 
     strcpy(phoneNumber, _prefix);
 
-    //Serial.println(F("make.call"));
+   
 
     if (_isDisableCall) { return; }
 
     if (_phoneNumbers == 1)
     {
         strcat(phoneNumber, _phoneNumber);
+        //Serial.println(phoneNumber);
         mySim900.DialVoiceCall(phoneNumber);
     }
 
@@ -434,7 +435,7 @@ void getExternalDevices()
 
 void blinkLed()
 {
-    if (_isBlueLedDisable) { return; }
+   /* if (_isBlueLedDisable) { return; }*/
     pinMode(_pin_powerLed, OUTPUT);
     for (uint8_t i = 0; i < 3; i++)
     {
@@ -445,40 +446,40 @@ void blinkLed()
     }
 }
 
-void internalTemperatureActivity()
-{
-    if (_delayForTemperature.IsDelayTimeFinished(true))
-    {
-        /*if (_isTemperatureCheckOn == 0) return;*/
+//void internalTemperatureActivity()
+//{
+//    if (_delayForTemperature.IsDelayTimeFinished(true))
+//    {
+//        /*if (_isTemperatureCheckOn == 0) return;*/
+//
+//        /*ChipTemp* chipTemp = new ChipTemp();*/
+//
+//        if ((uint8_t)getTemp() > _tempMax)
+//        {
+//
+//            _whatIsHappened = F("T");
+//            Serial.println(F("temp.act"));
+//            callSim900();
+//        }
+//        /*delete chipTemp;*/
+//    }
+//}
 
-        /*ChipTemp* chipTemp = new ChipTemp();*/
-
-        if ((uint8_t)getTemp() > _tempMax)
-        {
-
-            _whatIsHappened = F("T");
-            Serial.println(F("temp.act"));
-            callSim900();
-        }
-        /*delete chipTemp;*/
-    }
-}
-
-void voltageActivity()
-{
-    if (_delayForVoltage.IsDelayTimeFinished(true))
-    {
-        _voltageValue = (5.10 / 1023.00) * analogRead(A1);
-        _voltageMinValue = 3.25;
-
-        if (_voltageValue < _voltageMinValue)
-        {
-            _whatIsHappened = F("V");
-            //Serial.println(F("volt.act"));
-            callSim900();
-        }
-    }
-}
+//void voltageActivity()
+//{
+//    if (_delayForVoltage.IsDelayTimeFinished(true))
+//    {
+//        _voltageValue = (5.10 / 1023.00) * analogRead(A1);
+//        _voltageMinValue = 3.25;
+//
+//        if (_voltageValue < _voltageMinValue)
+//        {
+//            _whatIsHappened = F("V");
+//            //Serial.println(F("volt.act"));
+//            callSim900();
+//        }
+//    }
+//}
 
 void readIncomingSMS()
 {
@@ -619,11 +620,11 @@ void listOfSmsCommands(String command)
         _isDisableCallWithTime = true;
     }
 
-    if (command == F("Al"))
+  /*  if (command == F("Al"))
     {
         _isBlueLedDisable = false;
         callSim900();
-    }
+    }*/
 
     if (command == F("Ck"))
     {
@@ -633,13 +634,13 @@ void listOfSmsCommands(String command)
         callSim900();
     }
 
-    if (command == F("Be"))
-    {
+    //if (command == F("Be"))
+    //{
 
-        //Serial.println(F("bten"));
+    //    //Serial.println(F("bten"));
 
-        _isBTEnable = true;
-    }
+    //    _isBTEnable = true;
+    //}
 }
 
 double getTemp(void)
