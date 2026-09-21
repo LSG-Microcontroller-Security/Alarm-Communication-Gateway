@@ -15,11 +15,6 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="__vm\.PortableExternalDevicesComunicator.vsarduino.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="PortableExternalDevicesComunicator.ino" />
+    <ClCompile Include="Alarm-Communication-Gateway.ino" />
   </ItemGroup>
 </Project>
