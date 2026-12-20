@@ -65,12 +65,6 @@ char _phoneNumberAlternative[11];
 
 uint8_t _phoneNumbers = 1;
 
-uint8_t _tempMax = 0;
-
-unsigned int _offSetTempValue = 324.13;
-
-unsigned long _millsStart = 0;
-
 //---------------------------------------------       PINS USED  Start --------------------------------
 
 static const uint8_t softwareSerialExternalDevicesTxPort = A5;
@@ -91,17 +85,10 @@ static const byte _pin_txSIM900 = 8;
 
 //#define _DEBUG
 
-//bool _isBTEnable = true;
-
-//bool _isBlueLedDisable = true;
-
 bool _isDisableCall = false;
 
 bool _isDisableCallWithTime = false;
-//
-//ActivityManager _delayForTemperature(2 * 60);
 
-//ActivityManager _delayForVoltage(5 * 60);
 
 #ifdef _DEBUG
 ActivityManager _delayForFreeRam(60);
@@ -362,9 +349,7 @@ void getExternalDevices() {
 		callSim900();
 	}
 }
-
 void blinkLed() {
-	/* if (_isBlueLedDisable) { return; }*/
 	pinMode(_pin_powerLed, OUTPUT);
 	for (uint8_t i = 0; i < 3; i++) {
 		digitalWrite(_pin_powerLed, HIGH);
