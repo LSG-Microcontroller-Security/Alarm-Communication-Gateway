@@ -7,10 +7,8 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "TrasmissioneEsternaSerialeT
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ext_libraries", "ext_libraries", "{D65DA3F6-5335-406E-A7B2-4B94F7E90C0C}"
 	ProjectSection(SolutionItems) = preProject
-		..\libraries\MyBlueTooth\MyBlueTooth.cpp = ..\libraries\MyBlueTooth\MyBlueTooth.cpp
-		..\libraries\MyBlueTooth\MyBlueTooth.h = ..\libraries\MyBlueTooth\MyBlueTooth.h
-		..\libraries\LSG_Utils\MySim900.cpp = ..\libraries\LSG_Utils\MySim900.cpp
-		..\libraries\LSG_Utils\MySim900.h = ..\libraries\LSG_Utils\MySim900.h
+		..\..\MicroControllerTeamProject\libraries\LSG_Utils\MySim900.cpp = ..\..\MicroControllerTeamProject\libraries\LSG_Utils\MySim900.cpp
+		..\..\MicroControllerTeamProject\libraries\LSG_Utils\MySim900.h = ..\..\MicroControllerTeamProject\libraries\LSG_Utils\MySim900.h
 	EndProjectSection
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Alarm-Communication-Gateway", "Alarm-Communication-Gateway\Alarm-Communication-Gateway.vcxproj", "{C5F80730-F44F-4478-BDAE-6634EFC2CA88}"

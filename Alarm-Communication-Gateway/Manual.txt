@@ -1,0 +1,9 @@
+1)Start System.
+2)Send hours in H2234 format to PortableExternalDevicesComunicator(bluetooth was removed).
+3)Wait 2/3 minutes to ok response call.
+4)Push arduino reset on Garage System and wait for calls and first buzzer sound(it cames after receve hour from PortableExternalDevicesComunicator).
+5)Open bluetoooh phone and connect BTComunicator(5 minutes time) with GarageGate HC-05 to charge set or check if hour is correct,
+6)After 5 minutes will be a second buzzer sound to stop bluetooth iteration.
+7)Now Garage gate is started.
+
+IMPORTANT : You can change phone number with # : Example #3201234567
