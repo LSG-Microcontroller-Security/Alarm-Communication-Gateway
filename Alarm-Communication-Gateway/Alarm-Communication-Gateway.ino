@@ -35,6 +35,8 @@ extern int __data_end;
 extern int __heap_start;
 extern int __brkval;
 #include <SoftwareSerial.h>
+#include <ctype.h>
+#include <string.h>
 int temp;
 #if (defined(__AVR__))
 #include <avr/pgmspace.h>
@@ -44,11 +46,8 @@ int temp;
 //#include <MemoryFree.h>
 //#include <pgmStrToRAM.h>
 //#include <ChipTemp.h>
-#include "MyBlueTooth.h"
 #include "LSGEEpromRW.h" 
 #include <EEPROM.h> 
-#include <StringFunctions.h>
-#include "MySim900.h"
 #include "ActivityManager.h"
 #include <TimeLib.h>
 
@@ -58,10 +57,6 @@ char version[15] = "X01 1.00-RTM";
 
 
 //ActivityManager* _delayForSignalStrength = new ActivityManager(30);
-
-String _oldPassword = "";
-
-String _newPassword = "";
 
 //const byte _addressStartBufPhoneNumber = 1;
 //
@@ -83,8 +78,6 @@ char _prefix[4] = "+39";
 char _phoneNumber[11] = { '3','2','0','2','4','4','5','6','4','9','\0' };
 
 char _phoneNumberAlternative[11];
-
-String _whatIsHappened = "";
 
 uint8_t _phoneNumbers = 1;
 
@@ -111,7 +104,6 @@ unsigned long _millsStart = 0;
 //const int BUFSIZEOFFSETTEMPERATURE = 5;
 //char _bufOffSetTemperature[BUFSIZEOFFSETTEMPERATURE];
 
-char problematicDevice[4];
 
 
 //---------------------------------------------       PINS USED  Start --------------------------------
@@ -148,9 +140,8 @@ bool _isDisableCallWithTime = false;
 
 //ActivityManager _delayForVoltage(5 * 60);
 
-//ActivityManager _delayForFreeRam(60);
-
 #ifdef _DEBUG
+ActivityManager _delayForFreeRam(60);
 ActivityManager _delayForSms(30);
 #else
 ActivityManager _delayForSms(2 * 60);
@@ -168,8 +159,6 @@ void setup() {
 	inizializePins();
 
 	smsInit();
-
-	_whatIsHappened = F("X");
 
 #ifdef _DEBUG
 	Serial.println(F("start."));
@@ -218,27 +207,59 @@ void delete_all_sms() {
 	}
 }
 
+// Read one reply without a heap allocation. Keep draining if it exceeds the
+// capacity; a partial modem reply must not be interpreted as a complete SMS.
+bool readModemReply(SoftwareSerial& modem, char* reply, size_t capacity,
+                    unsigned long timeoutMs) {
+	size_t length = 0;
+	bool overflow = false;
+	const unsigned long started = millis();
+	do {
+		const int c = modem.read();
+		if (c < 0) continue;
+		if (c == 0 || length == capacity - 1) {
+			overflow = true;
+		} else {
+			reply[length++] = static_cast<char>(c);
+		}
+	} while (millis() - started < timeoutMs);
+	reply[length] = '\0';
+	return length != 0 && !overflow;
+}
+
+char* trimText(char* value) {
+	while (isspace(static_cast<unsigned char>(*value))) ++value;
+	char* end = value + strlen(value);
+	while (end != value && isspace(static_cast<unsigned char>(end[-1]))) --end;
+	*end = '\0';
+	return value;
+}
+
+void dialNumber(SoftwareSerial& modem, const char* number) {
+	modem.print(F("ATD + "));
+	modem.print(number);
+	modem.println(';');
+}
+
 void smsInit() {
 
-	MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
+	SoftwareSerial modem(_pin_rxSIM900, _pin_txSIM900, false);
 
 	delay(3000);
 
-	mySim900.Begin(19200);
+	modem.begin(19200);
 
 	delay(3000);
 
-	mySim900.IsCallDisabled(false);
-
-	mySim900.ATCommand("AT+CPMS=\"SM\"");
+	modem.println("AT+CPMS=\"SM\"");
 
 	delay(2000);
 
-	mySim900.ATCommand("AT+CMGF=1");
+	modem.println("AT+CMGF=1");
 
 	delay(2000);
 
-	mySim900.ATCommand("AT+CMGD=1,4");
+	modem.println("AT+CMGD=1,4");
 
 	delay(2000);
 }
@@ -275,11 +296,11 @@ void inizializePins() {
 }
 
 void callSim900() {
-	MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
+	SoftwareSerial modem(_pin_rxSIM900, _pin_txSIM900, false);
 
 	delay(3000);
 
-	mySim900.Begin(19200);
+	modem.begin(19200);
 
 	delay(3000);
 
@@ -313,32 +334,30 @@ void callSim900() {
 	if (_phoneNumbers == 1) {
 		strcat(phoneNumber, _phoneNumber);
 		//Serial.println(phoneNumber);
-		mySim900.DialVoiceCall(phoneNumber);
+		dialNumber(modem, phoneNumber);
 	}
 
 	if (_phoneNumbers == 2) {
 		strcat(phoneNumber, _phoneNumberAlternative);
-		mySim900.DialVoiceCall(phoneNumber);
+		dialNumber(modem, phoneNumber);
 	}
 
 	if (_phoneNumbers == 3) {
 		strcat(phoneNumber, _phoneNumber);
-		mySim900.DialVoiceCall(phoneNumber);
+		dialNumber(modem, phoneNumber);
 		//delay(10000);
 		unsigned long time1 = millis();
-		String messageReceived = "";
+		char messageReceived[64];
 		while (millis() - time1 < 30000) {
-			if (mySim900.IsAvailable()) {
-				messageReceived = mySim900.ReadIncomingChars2();
-				messageReceived.trim();
-				//Serial.println(messageReceived);
-				if (messageReceived.equals("BUSY")) {
+			if (modem.available() > 0) {
+				if (readModemReply(modem, messageReceived, sizeof(messageReceived), 30UL) &&
+				    strcmp_P(trimText(messageReceived), PSTR("BUSY")) == 0) {
 					//Serial.println("OCCUPATO");
-					mySim900.ATCommand("ATH");
+					modem.println("ATH");
 					memset(phoneNumber, 0, sizeof(phoneNumber));
 					strcpy(phoneNumber, _prefix);
 					strcat(phoneNumber, _phoneNumberAlternative);
-					mySim900.DialVoiceCall(phoneNumber);
+					dialNumber(modem, phoneNumber);
 				}
 
 			}
@@ -347,29 +366,35 @@ void callSim900() {
 
 	delay(10000);
 
-	//mySim900.ReadIncomingChars2();
-
 }
 
-bool chechDevicesValue(char buffExternalDevices[100]) {
-	bool isOnAlarm = false;
-	//Serial.println(h);
-	for (int i = 0; i < 100; i += 9) {
-		int index = 0;
-		//Serial.print("i :"); Serial.println(i);
-		for (int ii = i; ii < i + 4; ii++) {
-			/*Serial.print("ii :"); Serial.println(ii);
-			Serial.print(h[ii]);*/
-			if (buffExternalDevices[ii] == 'N') {
-				//Serial.print(F("ALARM DEVICE :")); Serial.println(problematicDevice);
-				isOnAlarm = true;
-			}
-			problematicDevice[index] = buffExternalDevices[ii];
-			index++;
+// Records are nine bytes wide; only their first four bytes carry status.
+bool hasExternalAlarm(const char* frame, size_t length) {
+	for (size_t i = 0; i < length; i += 9) {
+		for (size_t offset = 0; offset < 4 && i + offset < length; ++offset) {
+			if (frame[i + offset] == 'N') return true;
 		}
-		memset(problematicDevice, 0, sizeof(problematicDevice));
 	}
-	return isOnAlarm;
+	return false;
+}
+
+size_t readExternalFrame(SoftwareSerial& serial, char* frame, size_t capacity) {
+	size_t length = 0;
+	bool overflow = false;
+	unsigned long lastByte = millis();
+	while (millis() - lastByte < serial.getTimeout()) {
+		const int c = serial.read();
+		if (c < 0) continue;
+		if (c == '*') break;
+		lastByte = millis();
+		if (c == 0 || length == capacity - 1) {
+			overflow = true;
+		} else {
+			frame[length++] = static_cast<char>(c);
+		}
+	}
+	frame[length] = '\0';
+	return overflow ? 0 : length;
 }
 
 void getExternalDevices() {
@@ -391,8 +416,8 @@ void getExternalDevices() {
 	if (softwareSerial.available() > 0) {
 		//Serial.println(F("got mess:"));
 		char buffExtenalDevices[100] = {};
-		softwareSerial.readStringUntil('*').toCharArray(buffExtenalDevices, 100);
-		isOnAlarm = chechDevicesValue(buffExtenalDevices);
+		const size_t length = readExternalFrame(softwareSerial, buffExtenalDevices, sizeof(buffExtenalDevices));
+		isOnAlarm = hasExternalAlarm(buffExtenalDevices, length);
 	}
 
 	if (isOnAlarm) {
@@ -423,7 +448,6 @@ void blinkLed() {
 //        if ((uint8_t)getTemp() > _tempMax)
 //        {
 //
-//            _whatIsHappened = F("T");
 //            Serial.println(F("temp.act"));
 //            callSim900();
 //        }
@@ -440,160 +464,130 @@ void blinkLed() {
 //
 //        if (_voltageValue < _voltageMinValue)
 //        {
-//            _whatIsHappened = F("V");
 //            //Serial.println(F("volt.act"));
 //            callSim900();
 //        }
 //    }
 //}
 
+// Parse the sender field of a SIM900 text-mode +CMGR reply. Do not look
+// for an authorized number in the SMS body or at a fixed response offset.
+bool extractSms(char* reply, char*& sender, char*& message) {
+	char* header = strstr_P(reply, PSTR("+CMGR:"));
+	if (!header || (header != reply && header[-1] != '\r' && header[-1] != '\n')) return false;
+	char* lineEnd = strpbrk(header, "\r\n");
+	if (!lineEnd) return false;
+	char* body = lineEnd;
+	while (*body == '\r' || *body == '\n') ++body;
+	*lineEnd = '\0';
+	char* status = strchr(header, '"');
+	if (!status) return false;
+	char* statusEnd = strchr(status + 1, '"');
+	if (!statusEnd) return false;
+	char* number = strchr(statusEnd + 1, '"');
+	if (!number) return false;
+	char* numberEnd = strchr(number + 1, '"');
+	if (!numberEnd || numberEnd == number + 1) return false;
+	char* bodyEnd = strpbrk(body, "\r\n");
+	if (!bodyEnd) return false; // Reject incomplete replies.
+	*numberEnd = '\0';
+	*bodyEnd = '\0';
+	sender = number + 1;
+	message = trimText(body);
+	return *message != '\0';
+}
+
+bool isAuthorizedSmsSender(const char* sender) {
+	if (strncmp(sender, _prefix, sizeof(_prefix) - 1) == 0) {
+		sender += sizeof(_prefix) - 1;
+	}
+	return *sender != '\0' &&
+	       (strcmp(sender, _phoneNumber) == 0 ||
+	        (_phoneNumberAlternative[0] != '\0' && strcmp(sender, _phoneNumberAlternative) == 0));
+}
+
+void listOfSmsCommands(const char* command);
+
 void readIncomingSMS() {
 	if (!_delayForSms.IsDelayTimeFinished(true)) return;
 
 #ifdef _DEBUG
 	Serial.println(F("sms.func"));
-#endif // _DEBUG
-
-	MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
-
+#endif
+	SoftwareSerial modem(_pin_rxSIM900, _pin_txSIM900, false);
 	delay(3000);
-
-	mySim900.Begin(19200);
-
+	modem.begin(19200);
 	delay(3000);
-
-	String smsResponse = "";
-
-	String response = "";
-
-	mySim900.ReadIncomingChars2();
-
+	while (modem.read() >= 0) {}
 	delay(2000);
 
-	for (uint8_t index = 1; index < 4; index++) {
-		char number[2] = { index + 48 ,'\0' };
+	char reply[256];
+	for (uint8_t index = 1; index < 4; ++index) {
+		while (modem.read() >= 0) {}
+		modem.print(F("AT+CMGR="));
+		modem.println(index);
+		if (!readModemReply(modem, reply, sizeof(reply), 4000UL)) continue;
 
-		char commandFindSms[10] = "AT+CMGR=";
+		char* sender = nullptr;
+		char* message = nullptr;
+		if (!extractSms(reply, sender, message)) continue;
 
-		strcat(commandFindSms, number);
+		blinkLed();
+		delay(1000);
+		modem.print(F("AT+CMGD="));
+		modem.println(index);
+		delay(3000);
 
-		mySim900.ATCommand(commandFindSms);
-
-		delay(4000);
-
-		if (mySim900.IsAvailable()) {
-			response = mySim900.ReadIncomingChars2();
-#ifdef _DEBUG
-			Serial.print(F("#")); Serial.print(response); Serial.println(F("#"));
-#endif // _DEBUG
-			response.trim();
-
-			if (response.indexOf("+CMGR:") != -1) {
-				blinkLed();
-
-				int index = response.lastIndexOf('"');
-				smsResponse = response.substring(index + 3);
-				index = smsResponse.lastIndexOf('\r\n');
-				smsResponse = smsResponse.substring(0, index);
-
-				//Serial.print(F("smsResponse :")); Serial.println(smsResponse);
-
-				delay(1000);
-
-				char commandSmsDelete[10] = "AT+CMGD=";
-
-				strcat(commandSmsDelete, number);
-
-				mySim900.ATCommand(commandSmsDelete);
-
-
-				delay(3000);
-
-				//used to change number by sms.
-				if (response[0] != '#') {
-					if (response.substring(36, 46) != _phoneNumber &&
-						response.substring(51, 61) != _phoneNumber &&
-						response.substring(36, 46) != _phoneNumberAlternative &&
-						response.substring(51, 61) != _phoneNumberAlternative) {
-
-						//Serial.println(F("Num.err"));
-
-					}
-					else {
-						listOfSmsCommands(smsResponse);
-					}
-				}
-				else {
-					listOfSmsCommands(smsResponse);
-				}
-
-			}
+		if (isAuthorizedSmsSender(sender)) {
+			listOfSmsCommands(message);
+			// A call made by the command may have changed the active listener.
+			modem.listen();
 		}
-
-
 	}
 }
 
-void listOfSmsCommands(String command) {
-	command.trim();
-
-	if (command.startsWith("H")) {
-
-		String hour = command.substring(1, 3);
-#ifdef _DEBUG
-		Serial.print(hour); Serial.print(':');
-#endif // _DEBUG
-		String minute = (command.substring(3, 5));
-#ifdef _DEBUG
-		Serial.println(minute);
-#endif // _DEBUG
-		setTime(hour.toInt(), minute.toInt(), 1, 1, 1, 2019);
-		callSim900();
+bool parseSmsTime(const char* command, uint8_t& hours, uint8_t& minutes) {
+	if (command[0] != 'H' || strlen(command) != 5) return false;
+	for (uint8_t i = 1; i < 5; ++i) {
+		if (command[i] < '0' || command[i] > '9') return false;
 	}
-	//used to change number by sms.
-	if (command.startsWith("#")) {
-		command.substring(1).toCharArray(_phoneNumber, 11);
-#ifdef _DEBUG
-		Serial.print(F("num.changed : ")); Serial.println(_phoneNumber);
-#endif // _DEBUG
-		callSim900();
-	}
+	hours = (command[1] - '0') * 10 + command[2] - '0';
+	minutes = (command[3] - '0') * 10 + command[4] - '0';
+	return hours < 24 && minutes < 60;
+}
 
-	if (command == F("Ac")) {
+void listOfSmsCommands(const char* command) {
+	uint8_t hours, minutes;
+	if (parseSmsTime(command, hours, minutes)) {
+#ifdef _DEBUG
+		if (hours < 10) Serial.print('0');
+		Serial.print(hours);
+		Serial.print(':');
+		if (minutes < 10) Serial.print('0');
+		Serial.println(minutes);
+#endif
+		setTime(hours, minutes, 1, 1, 1, 2019);
+		callSim900();
+	} else if (command[0] == '#') {
+		const char* number = command + 1;
+		const size_t length = strlen(number);
+		if (length != sizeof(_phoneNumber) - 1) return;
+		for (size_t i = 0; i < length; ++i) {
+			if (number[i] < '0' || number[i] > '9') return;
+		}
+		memcpy(_phoneNumber, number, length + 1);
+		callSim900();
+	} else if (strcmp_P(command, PSTR("Ac")) == 0) {
 		_isDisableCall = false;
 		callSim900();
-	}
-
-	if (command == F("Dc")) {
+	} else if (strcmp_P(command, PSTR("Dc")) == 0) {
 		callSim900();
 		_isDisableCall = true;
-	}
-
-	if (command == F("Dt")) {
-		//Serial.println(F("Dis.call.time"));
+	} else if (strcmp_P(command, PSTR("Dt")) == 0) {
 		_isDisableCallWithTime = true;
-	}
-
-	/*  if (command == F("Al"))
-	  {
-		  _isBlueLedDisable = false;
-		  callSim900();
-	  }*/
-
-	if (command == F("Ck")) {
-
-		//Serial.println(F("test"));
-
+	} else if (strcmp_P(command, PSTR("Ck")) == 0) {
 		callSim900();
 	}
-
-	//if (command == F("Be"))
-	//{
-
-	//    //Serial.println(F("bten"));
-
-	//    _isBTEnable = true;
-	//}
 }
 
 double getTemp(void) {
