@@ -53,22 +53,6 @@ int temp;
 
 unsigned long minutesConverter(uint16_t minutes);
 
-char version[15] = "X01 1.00-RTM";
-
-
-//ActivityManager* _delayForSignalStrength = new ActivityManager(30);
-
-//const byte _addressStartBufPhoneNumber = 1;
-//
-//const byte _addressStartBufTemperatureMax = 16;
-//
-//const byte _addressDBPhoneIsON = 52;
-//
-//const byte _addressStartBufPhoneNumberAlternative = 54;
-//
-//const byte _addressOffSetTemperature = 92;
-
-
 unsigned long _disableCallDuration = minutesConverter(15);
 
 unsigned long _disableCallTime = 0;
@@ -85,26 +69,7 @@ uint8_t _tempMax = 0;
 
 unsigned int _offSetTempValue = 324.13;
 
-//float _voltageValue = 0;
-//
-//float _voltageMinValue = 0;
-
 unsigned long _millsStart = 0;
-
-//const int BUFSIZEPHONENUMBER = 11;
-//
-//const int BUFSIZEPHONENUMBERALTERANATIVE = 11;;
-//
-//const int BUFSIZEDBPHONEON = 2;
-//char _bufDbPhoneON[BUFSIZEDBPHONEON];
-//
-//const int BUFSIZETEMPERATUREMAX = 3;
-//char _bufTemperatureMax[BUFSIZETEMPERATUREMAX];
-//
-//const int BUFSIZEOFFSETTEMPERATURE = 5;
-//char _bufOffSetTemperature[BUFSIZEOFFSETTEMPERATURE];
-
-
 
 //---------------------------------------------       PINS USED  Start --------------------------------
 
@@ -123,8 +88,6 @@ static const byte _pin_txSIM900 = 8;
 //-----------------------------------------------------------------------------------------------------
 
 //--------------------------------------------------PROGRAM MODE SECTION ------------------------------
-
-//#define _HARDWARE_CODE
 
 //#define _DEBUG
 
@@ -263,32 +226,6 @@ void smsInit() {
 
 	delay(2000);
 }
-
-//void initilizeEEPromData()
-//{
-//    LSG_EEpromRW eepromRW;
-//
-//     #ifdef _HARDWARE_CODE
-//     char hardware_code[4] = {};
-//     eepromRW.eeprom_read_string(500, hardware_code,4);
-//     Serial.print(F("\r\nhardware_code: "));Serial.println(hardware_code);
-//    #endif 
-//
-//    eepromRW.eeprom_read_string(_addressStartBufPhoneNumber, _phoneNumber, BUFSIZEPHONENUMBER);
-//
-//    eepromRW.eeprom_read_string(_addressStartBufPhoneNumberAlternative, _phoneNumberAlternative, BUFSIZEPHONENUMBERALTERANATIVE);
-//
-//    eepromRW.eeprom_read_string(_addressDBPhoneIsON, _bufDbPhoneON, BUFSIZEDBPHONEON);
-//    _phoneNumbers = atoi(&_bufDbPhoneON[0]);
-//
-//    eepromRW.eeprom_read_string(_addressStartBufTemperatureMax, _bufTemperatureMax, BUFSIZETEMPERATUREMAX);
-//    _tempMax = atoi(_bufTemperatureMax);
-//
-//    eepromRW.eeprom_read_string(_addressOffSetTemperature, _bufOffSetTemperature, BUFSIZEOFFSETTEMPERATURE);
-//    _offSetTempValue = atoi(_bufOffSetTemperature);
-//
-//
-//}
 
 void inizializePins() {
 	pinMode(_pin_powerLed, OUTPUT);
@@ -437,39 +374,6 @@ void blinkLed() {
 	}
 }
 
-//void internalTemperatureActivity()
-//{
-//    if (_delayForTemperature.IsDelayTimeFinished(true))
-//    {
-//        /*if (_isTemperatureCheckOn == 0) return;*/
-//
-//        /*ChipTemp* chipTemp = new ChipTemp();*/
-//
-//        if ((uint8_t)getTemp() > _tempMax)
-//        {
-//
-//            Serial.println(F("temp.act"));
-//            callSim900();
-//        }
-//        /*delete chipTemp;*/
-//    }
-//}
-
-//void voltageActivity()
-//{
-//    if (_delayForVoltage.IsDelayTimeFinished(true))
-//    {
-//        _voltageValue = (5.10 / 1023.00) * analogRead(A1);
-//        _voltageMinValue = 3.25;
-//
-//        if (_voltageValue < _voltageMinValue)
-//        {
-//            //Serial.println(F("volt.act"));
-//            callSim900();
-//        }
-//    }
-//}
-
 // Parse the sender field of a SIM900 text-mode +CMGR reply. Do not look
 // for an authorized number in the SMS body or at a fixed response offset.
 bool extractSms(char* reply, char*& sender, char*& message) {
@@ -588,36 +492,6 @@ void listOfSmsCommands(const char* command) {
 	} else if (strcmp_P(command, PSTR("Ck")) == 0) {
 		callSim900();
 	}
-}
-
-double getTemp(void) {
-	unsigned int wADC;
-	double t;
-
-	// The internal temperature has to be used
-	// with the internal reference of 1.1V.
-	// Channel 8 can not be selected with
-	// the analogRead function yet.
-
-	// Set the internal reference and mux.
-	ADMUX = (_BV(REFS1) | _BV(REFS0) | _BV(MUX3));
-	ADCSRA |= _BV(ADEN);  // enable the ADC
-
-	delay(20);            // wait for voltages to become stable.
-
-	ADCSRA |= _BV(ADSC);  // Start the ADC
-
-	// Detect end-of-conversion
-	while (bit_is_set(ADCSRA, ADSC));
-
-	// Reading register "ADCW" takes care of how to read ADCL and ADCH.
-	wADC = ADCW;
-
-	// The offset of 324.31 could be wrong. It is just an indication.
-	t = (wADC - _offSetTempValue) / 1.22;
-
-	// The returned temperature is in degrees Celsius.
-	return (t);
 }
 
 //computes the free memory (from JeeLabs)
