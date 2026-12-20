@@ -34,19 +34,8 @@ extern int __data_end;
 //extern int __bss_end;
 extern int __heap_start;
 extern int __brkval;
-#include <OneWire.h>
-#include <Wire.h>
-#include <LiquidCrystal_SR3W.h>
-#include <LiquidCrystal_SR2W.h>
-#include <LiquidCrystal_SR.h>
-#include <LiquidCrystal_I2C.h>
-#include <LiquidCrystal.h>
-#include <LCD.h>
-#include <I2CIO.h>
-#include <FastIO.h>
 #include <SoftwareSerial.h>
 int temp;
-
 #if (defined(__AVR__))
 #include <avr/pgmspace.h>
 #else
@@ -91,7 +80,7 @@ unsigned long _disableCallTime = 0;
 
 char _prefix[4] = "+39";
 
-char _phoneNumber[11] = { '3','2','0','2','4','4','5','6','4','9','\0'};
+char _phoneNumber[11] = { '3','2','0','2','4','4','5','6','4','9','\0' };
 
 char _phoneNumberAlternative[11];
 
@@ -122,7 +111,7 @@ unsigned long _millsStart = 0;
 //const int BUFSIZEOFFSETTEMPERATURE = 5;
 //char _bufOffSetTemperature[BUFSIZEOFFSETTEMPERATURE];
 
-char problematicDevice[4];  
+char problematicDevice[4];
 
 
 //---------------------------------------------       PINS USED  Start --------------------------------
@@ -169,95 +158,89 @@ ActivityManager _delayForSms(2 * 60);
 
 //-------------------------------------------------------------------------------------------------------
 
-void setup()
-{
-    Serial.begin(9600);
+void setup() {
+	Serial.begin(9600);
 
 #ifdef _DEBUG
-    Serial.println(freeRam());
+	Serial.println(freeRam());
 #endif // _DEBUG
 
-    inizializePins();
+	inizializePins();
 
-    smsInit();
+	smsInit();
 
-    _whatIsHappened = F("X");
+	_whatIsHappened = F("X");
 
 #ifdef _DEBUG
-    Serial.println(F("start."));
+	Serial.println(F("start."));
 #endif // _DEBUG
 
-    callSim900();
+	callSim900();
 
-    blinkLed();
+	blinkLed();
 }
 
 bool is_on_delete_all_sms = true;
 
-void loop()
-{
-    while (digitalRead(softwareSerialExternalDevicesPinAlarm) == LOW) {
+void loop() {
+	while (digitalRead(softwareSerialExternalDevicesPinAlarm) == LOW) {
 #ifdef _DEBUG
-        Serial.println(F("Ext.Alarm"));
+		Serial.println(F("Ext.Alarm"));
 #endif // _DEBUG
-        callSim900();
-        getExternalDevices();
-    }
+		callSim900();
+		getExternalDevices();
+	}
 
-    readIncomingSMS();
+	readIncomingSMS();
 
 #ifdef _DEBUG
-    if (_delayForFreeRam.IsDelayTimeFinished(true)) 
-    {
-        Serial.println(freeRam());
-    }
+	if (_delayForFreeRam.IsDelayTimeFinished(true)) {
+		Serial.println(freeRam());
+	}
 #endif // _DEBUG
 
-    /*internalTemperatureActivity();
+	/*internalTemperatureActivity();
 
-    voltageActivity();*/
+	voltageActivity();*/
 }
 
 //to validate
-void delete_all_sms()
-{
-    if (isPM() && is_on_delete_all_sms)
-    {
-        smsInit();
+void delete_all_sms() {
+	if (isPM() && is_on_delete_all_sms) {
+		smsInit();
 #ifdef _DEBUG
-        Serial.println(F("del.all.sms"));
+		Serial.println(F("del.all.sms"));
 #endif // _DEBUG
-        is_on_delete_all_sms = false;
-    }
-    else if (isAM() && !is_on_delete_all_sms)
-    {
-        is_on_delete_all_sms = true;
-    }
+		is_on_delete_all_sms = false;
+	}
+	else if (isAM() && !is_on_delete_all_sms) {
+		is_on_delete_all_sms = true;
+	}
 }
 
 void smsInit() {
 
-    MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
+	MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
 
-    delay(3000);
+	delay(3000);
 
-    mySim900.Begin(19200);
+	mySim900.Begin(19200);
 
-    delay(3000);
+	delay(3000);
 
-    mySim900.IsCallDisabled(false);
+	mySim900.IsCallDisabled(false);
 
-    mySim900.ATCommand("AT+CPMS=\"SM\"");
+	mySim900.ATCommand("AT+CPMS=\"SM\"");
 
-    delay(2000);
+	delay(2000);
 
-    mySim900.ATCommand("AT+CMGF=1");
+	mySim900.ATCommand("AT+CMGF=1");
 
-    delay(2000);
+	delay(2000);
 
-    mySim900.ATCommand("AT+CMGD=1,4");
+	mySim900.ATCommand("AT+CMGD=1,4");
 
-    delay(2000);
+	delay(2000);
 }
 
 //void initilizeEEPromData()
@@ -286,164 +269,147 @@ void smsInit() {
 //
 //}
 
-void inizializePins()
-{
-    pinMode(_pin_powerLed, OUTPUT);
-    pinMode(softwareSerialExternalDevicesPinAlarm, INPUT_PULLUP);
+void inizializePins() {
+	pinMode(_pin_powerLed, OUTPUT);
+	pinMode(softwareSerialExternalDevicesPinAlarm, INPUT_PULLUP);
 }
 
-void callSim900()
-{
-    MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
+void callSim900() {
+	MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
 
-    delay(3000);
+	delay(3000);
 
-    mySim900.Begin(19200);
+	mySim900.Begin(19200);
 
-    delay(3000);
-
-
-    if (_isDisableCallWithTime && _disableCallTime == 0) {
-        _disableCallTime = millis() + _disableCallDuration;
-    }
-
-    if (_isDisableCallWithTime && (_disableCallTime >= millis())) {
-        return;
-    }
-    else if (_isDisableCallWithTime) {
+	delay(3000);
 
 
-        //Serial.println(F("restore.call"));
+	if (_isDisableCallWithTime && _disableCallTime == 0) {
+		_disableCallTime = millis() + _disableCallDuration;
+	}
+
+	if (_isDisableCallWithTime && (_disableCallTime >= millis())) {
+		return;
+	}
+	else if (_isDisableCallWithTime) {
 
 
-        _disableCallTime = 0;
+		//Serial.println(F("restore.call"));
 
-        _isDisableCallWithTime = false;
-    }
 
-    char phoneNumber[14];
+		_disableCallTime = 0;
 
-    strcpy(phoneNumber, _prefix);
+		_isDisableCallWithTime = false;
+	}
 
-   
+	char phoneNumber[14];
 
-    if (_isDisableCall) { return; }
+	strcpy(phoneNumber, _prefix);
 
-    if (_phoneNumbers == 1)
-    {
-        strcat(phoneNumber, _phoneNumber);
-        //Serial.println(phoneNumber);
-        mySim900.DialVoiceCall(phoneNumber);
-    }
 
-    if (_phoneNumbers == 2)
-    {
-        strcat(phoneNumber, _phoneNumberAlternative);
-        mySim900.DialVoiceCall(phoneNumber);
-    }
 
-    if (_phoneNumbers == 3)
-    {
-        strcat(phoneNumber, _phoneNumber);
-        mySim900.DialVoiceCall(phoneNumber);
-        //delay(10000);
-        unsigned long time1 = millis();
-        String messageReceived = "";
-        while (millis() - time1 < 30000)
-        {
-            if (mySim900.IsAvailable())
-            {
-                messageReceived = mySim900.ReadIncomingChars2();
-                messageReceived.trim();
-                //Serial.println(messageReceived);
-                if (messageReceived.equals("BUSY"))
-                {
-                    //Serial.println("OCCUPATO");
-                    mySim900.ATCommand("ATH");
-                    memset(phoneNumber, 0, sizeof(phoneNumber));
-                    strcpy(phoneNumber, _prefix);
-                    strcat(phoneNumber, _phoneNumberAlternative);
-                    mySim900.DialVoiceCall(phoneNumber);
-                }
+	if (_isDisableCall) { return; }
 
-            }
-        }
-    }
+	if (_phoneNumbers == 1) {
+		strcat(phoneNumber, _phoneNumber);
+		//Serial.println(phoneNumber);
+		mySim900.DialVoiceCall(phoneNumber);
+	}
 
-    delay(10000);
+	if (_phoneNumbers == 2) {
+		strcat(phoneNumber, _phoneNumberAlternative);
+		mySim900.DialVoiceCall(phoneNumber);
+	}
 
-    //mySim900.ReadIncomingChars2();
+	if (_phoneNumbers == 3) {
+		strcat(phoneNumber, _phoneNumber);
+		mySim900.DialVoiceCall(phoneNumber);
+		//delay(10000);
+		unsigned long time1 = millis();
+		String messageReceived = "";
+		while (millis() - time1 < 30000) {
+			if (mySim900.IsAvailable()) {
+				messageReceived = mySim900.ReadIncomingChars2();
+				messageReceived.trim();
+				//Serial.println(messageReceived);
+				if (messageReceived.equals("BUSY")) {
+					//Serial.println("OCCUPATO");
+					mySim900.ATCommand("ATH");
+					memset(phoneNumber, 0, sizeof(phoneNumber));
+					strcpy(phoneNumber, _prefix);
+					strcat(phoneNumber, _phoneNumberAlternative);
+					mySim900.DialVoiceCall(phoneNumber);
+				}
+
+			}
+		}
+	}
+
+	delay(10000);
+
+	//mySim900.ReadIncomingChars2();
 
 }
 
-bool chechDevicesValue(char buffExternalDevices[100])
-{
-    bool isOnAlarm = false;
-    //Serial.println(h);
-    for (int i = 0; i < 100; i += 9)
-    {
-        int index = 0;
-        //Serial.print("i :"); Serial.println(i);
-        for (int ii = i; ii < i + 4; ii++)
-        {
-            /*Serial.print("ii :"); Serial.println(ii);
-            Serial.print(h[ii]);*/
-            if (buffExternalDevices[ii] == 'N')
-            {
-                //Serial.print(F("ALARM DEVICE :")); Serial.println(problematicDevice);
-                isOnAlarm = true;
-            }
-            problematicDevice[index] = buffExternalDevices[ii];
-            index++;
-        }
-        memset(problematicDevice, 0, sizeof(problematicDevice));
-    }
-    return isOnAlarm;
+bool chechDevicesValue(char buffExternalDevices[100]) {
+	bool isOnAlarm = false;
+	//Serial.println(h);
+	for (int i = 0; i < 100; i += 9) {
+		int index = 0;
+		//Serial.print("i :"); Serial.println(i);
+		for (int ii = i; ii < i + 4; ii++) {
+			/*Serial.print("ii :"); Serial.println(ii);
+			Serial.print(h[ii]);*/
+			if (buffExternalDevices[ii] == 'N') {
+				//Serial.print(F("ALARM DEVICE :")); Serial.println(problematicDevice);
+				isOnAlarm = true;
+			}
+			problematicDevice[index] = buffExternalDevices[ii];
+			index++;
+		}
+		memset(problematicDevice, 0, sizeof(problematicDevice));
+	}
+	return isOnAlarm;
 }
 
-void getExternalDevices()
-{
-    SoftwareSerial softwareSerial(softwareSerialExternalDevicesRxPort, softwareSerialExternalDevicesTxPort);
+void getExternalDevices() {
+	SoftwareSerial softwareSerial(softwareSerialExternalDevicesRxPort, softwareSerialExternalDevicesTxPort);
 
-    softwareSerial.begin(9600);
+	softwareSerial.begin(9600);
 
-    bool isOnAlarm = false;
+	bool isOnAlarm = false;
 
-    delay(1500);
+	delay(1500);
 
-    softwareSerial.print("H");
+	softwareSerial.print("H");
 
-    if (hour() < 10) { softwareSerial.print('0'); }
-    softwareSerial.print(hour());
-    if (minute() < 10) { softwareSerial.print('0'); }
-    softwareSerial.print(minute());
+	if (hour() < 10) { softwareSerial.print('0'); }
+	softwareSerial.print(hour());
+	if (minute() < 10) { softwareSerial.print('0'); }
+	softwareSerial.print(minute());
 
-    if (softwareSerial.available() > 0)
-    {
-        //Serial.println(F("got mess:"));
-        char buffExtenalDevices[100] = {};
-        softwareSerial.readStringUntil('*').toCharArray(buffExtenalDevices, 100);
-        isOnAlarm = chechDevicesValue(buffExtenalDevices);
-    }
+	if (softwareSerial.available() > 0) {
+		//Serial.println(F("got mess:"));
+		char buffExtenalDevices[100] = {};
+		softwareSerial.readStringUntil('*').toCharArray(buffExtenalDevices, 100);
+		isOnAlarm = chechDevicesValue(buffExtenalDevices);
+	}
 
-    if (isOnAlarm)
-    {
-        //Serial.println("Fare una chiamata");
-        callSim900();
-    }
+	if (isOnAlarm) {
+		//Serial.println("Fare una chiamata");
+		callSim900();
+	}
 }
 
-void blinkLed()
-{
-   /* if (_isBlueLedDisable) { return; }*/
-    pinMode(_pin_powerLed, OUTPUT);
-    for (uint8_t i = 0; i < 3; i++)
-    {
-        digitalWrite(_pin_powerLed, HIGH);
-        delay(50);
-        digitalWrite(_pin_powerLed, LOW);
-        delay(50);
-    }
+void blinkLed() {
+	/* if (_isBlueLedDisable) { return; }*/
+	pinMode(_pin_powerLed, OUTPUT);
+	for (uint8_t i = 0; i < 3; i++) {
+		digitalWrite(_pin_powerLed, HIGH);
+		delay(50);
+		digitalWrite(_pin_powerLed, LOW);
+		delay(50);
+	}
 }
 
 //void internalTemperatureActivity()
@@ -481,207 +447,192 @@ void blinkLed()
 //    }
 //}
 
-void readIncomingSMS()
-{
-    if (!_delayForSms.IsDelayTimeFinished(true)) return;
+void readIncomingSMS() {
+	if (!_delayForSms.IsDelayTimeFinished(true)) return;
 
 #ifdef _DEBUG
-    Serial.println(F("sms.func"));
+	Serial.println(F("sms.func"));
 #endif // _DEBUG
 
-    MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
+	MySim900 mySim900(_pin_rxSIM900, _pin_txSIM900, false);
 
-    delay(3000);
+	delay(3000);
 
-    mySim900.Begin(19200);
+	mySim900.Begin(19200);
 
-    delay(3000);
+	delay(3000);
 
-    String smsResponse = "";
+	String smsResponse = "";
 
-    String response = "";
+	String response = "";
 
-    mySim900.ReadIncomingChars2();
+	mySim900.ReadIncomingChars2();
 
-    delay(2000);
+	delay(2000);
 
-    for (uint8_t index = 1; index < 4; index++)
-    {
-        char number[2] = { index + 48 ,'\0' };
+	for (uint8_t index = 1; index < 4; index++) {
+		char number[2] = { index + 48 ,'\0' };
 
-        char commandFindSms[10] = "AT+CMGR=";
+		char commandFindSms[10] = "AT+CMGR=";
 
-        strcat(commandFindSms, number);
+		strcat(commandFindSms, number);
 
-        mySim900.ATCommand(commandFindSms);
+		mySim900.ATCommand(commandFindSms);
 
-        delay(4000);
+		delay(4000);
 
-        if (mySim900.IsAvailable())
-        {
-            response = mySim900.ReadIncomingChars2();
+		if (mySim900.IsAvailable()) {
+			response = mySim900.ReadIncomingChars2();
 #ifdef _DEBUG
-            Serial.print(F("#")); Serial.print(response); Serial.println(F("#"));
+			Serial.print(F("#")); Serial.print(response); Serial.println(F("#"));
 #endif // _DEBUG
-            response.trim();
+			response.trim();
 
-            if (response.indexOf("+CMGR:") != -1)
-            {
-                blinkLed();
+			if (response.indexOf("+CMGR:") != -1) {
+				blinkLed();
 
-                int index = response.lastIndexOf('"');
-                smsResponse = response.substring(index + 3);
-                index = smsResponse.lastIndexOf('\r\n');
-                smsResponse = smsResponse.substring(0, index);
+				int index = response.lastIndexOf('"');
+				smsResponse = response.substring(index + 3);
+				index = smsResponse.lastIndexOf('\r\n');
+				smsResponse = smsResponse.substring(0, index);
 
-                //Serial.print(F("smsResponse :")); Serial.println(smsResponse);
+				//Serial.print(F("smsResponse :")); Serial.println(smsResponse);
 
-                delay(1000);
+				delay(1000);
 
-                char commandSmsDelete[10] = "AT+CMGD=";
+				char commandSmsDelete[10] = "AT+CMGD=";
 
-                strcat(commandSmsDelete, number);
+				strcat(commandSmsDelete, number);
 
-                mySim900.ATCommand(commandSmsDelete);
-
-
-                delay(3000);
-
-                //used to change number by sms.
-                if (response[0] != '#')
-                {
-                    if (response.substring(36, 46) != _phoneNumber &&
-                        response.substring(51, 61) != _phoneNumber &&
-                        response.substring(36, 46) != _phoneNumberAlternative &&
-                        response.substring(51, 61) != _phoneNumberAlternative) {
-
-                        //Serial.println(F("Num.err"));
-
-                    }
-                    else {
-                        listOfSmsCommands(smsResponse);
-                    }
-                }
-                else
-                {
-                    listOfSmsCommands(smsResponse);
-                }
-
-            }
-        }
+				mySim900.ATCommand(commandSmsDelete);
 
 
-    }
+				delay(3000);
+
+				//used to change number by sms.
+				if (response[0] != '#') {
+					if (response.substring(36, 46) != _phoneNumber &&
+						response.substring(51, 61) != _phoneNumber &&
+						response.substring(36, 46) != _phoneNumberAlternative &&
+						response.substring(51, 61) != _phoneNumberAlternative) {
+
+						//Serial.println(F("Num.err"));
+
+					}
+					else {
+						listOfSmsCommands(smsResponse);
+					}
+				}
+				else {
+					listOfSmsCommands(smsResponse);
+				}
+
+			}
+		}
+
+
+	}
 }
 
-void listOfSmsCommands(String command)
-{
-    command.trim();
+void listOfSmsCommands(String command) {
+	command.trim();
 
-    if (command.startsWith("H"))
-    {
+	if (command.startsWith("H")) {
 
-        String hour = command.substring(1, 3);
+		String hour = command.substring(1, 3);
 #ifdef _DEBUG
-        Serial.print(hour); Serial.print(':');
+		Serial.print(hour); Serial.print(':');
 #endif // _DEBUG
-        String minute = (command.substring(3, 5));
+		String minute = (command.substring(3, 5));
 #ifdef _DEBUG
-        Serial.println(minute);
+		Serial.println(minute);
 #endif // _DEBUG
-        setTime(hour.toInt(), minute.toInt(), 1, 1, 1, 2019);
-        callSim900();
-    }
-    //used to change number by sms.
-    if (command.startsWith("#"))
-    {
-        command.substring(1).toCharArray(_phoneNumber, 11);
+		setTime(hour.toInt(), minute.toInt(), 1, 1, 1, 2019);
+		callSim900();
+	}
+	//used to change number by sms.
+	if (command.startsWith("#")) {
+		command.substring(1).toCharArray(_phoneNumber, 11);
 #ifdef _DEBUG
-        Serial.print(F("num.changed : ")); Serial.println(_phoneNumber);
+		Serial.print(F("num.changed : ")); Serial.println(_phoneNumber);
 #endif // _DEBUG
-        callSim900();
-    }
+		callSim900();
+	}
 
-    if (command == F("Ac"))
-    {
-        _isDisableCall = false;
-        callSim900();
-    }
+	if (command == F("Ac")) {
+		_isDisableCall = false;
+		callSim900();
+	}
 
-    if (command == F("Dc"))
-    {
-        callSim900();
-        _isDisableCall = true;
-    }
+	if (command == F("Dc")) {
+		callSim900();
+		_isDisableCall = true;
+	}
 
-    if (command == F("Dt"))
-    {
-        //Serial.println(F("Dis.call.time"));
-        _isDisableCallWithTime = true;
-    }
+	if (command == F("Dt")) {
+		//Serial.println(F("Dis.call.time"));
+		_isDisableCallWithTime = true;
+	}
 
-  /*  if (command == F("Al"))
-    {
-        _isBlueLedDisable = false;
-        callSim900();
-    }*/
+	/*  if (command == F("Al"))
+	  {
+		  _isBlueLedDisable = false;
+		  callSim900();
+	  }*/
 
-    if (command == F("Ck"))
-    {
+	if (command == F("Ck")) {
 
-        //Serial.println(F("test"));
+		//Serial.println(F("test"));
 
-        callSim900();
-    }
+		callSim900();
+	}
 
-    //if (command == F("Be"))
-    //{
+	//if (command == F("Be"))
+	//{
 
-    //    //Serial.println(F("bten"));
+	//    //Serial.println(F("bten"));
 
-    //    _isBTEnable = true;
-    //}
+	//    _isBTEnable = true;
+	//}
 }
 
-double getTemp(void)
-{
-    unsigned int wADC;
-    double t;
+double getTemp(void) {
+	unsigned int wADC;
+	double t;
 
-    // The internal temperature has to be used
-    // with the internal reference of 1.1V.
-    // Channel 8 can not be selected with
-    // the analogRead function yet.
+	// The internal temperature has to be used
+	// with the internal reference of 1.1V.
+	// Channel 8 can not be selected with
+	// the analogRead function yet.
 
-    // Set the internal reference and mux.
-    ADMUX = (_BV(REFS1) | _BV(REFS0) | _BV(MUX3));
-    ADCSRA |= _BV(ADEN);  // enable the ADC
+	// Set the internal reference and mux.
+	ADMUX = (_BV(REFS1) | _BV(REFS0) | _BV(MUX3));
+	ADCSRA |= _BV(ADEN);  // enable the ADC
 
-    delay(20);            // wait for voltages to become stable.
+	delay(20);            // wait for voltages to become stable.
 
-    ADCSRA |= _BV(ADSC);  // Start the ADC
+	ADCSRA |= _BV(ADSC);  // Start the ADC
 
-    // Detect end-of-conversion
-    while (bit_is_set(ADCSRA, ADSC));
+	// Detect end-of-conversion
+	while (bit_is_set(ADCSRA, ADSC));
 
-    // Reading register "ADCW" takes care of how to read ADCL and ADCH.
-    wADC = ADCW;
+	// Reading register "ADCW" takes care of how to read ADCL and ADCH.
+	wADC = ADCW;
 
-    // The offset of 324.31 could be wrong. It is just an indication.
-    t = (wADC - _offSetTempValue) / 1.22;
+	// The offset of 324.31 could be wrong. It is just an indication.
+	t = (wADC - _offSetTempValue) / 1.22;
 
-    // The returned temperature is in degrees Celsius.
-    return (t);
+	// The returned temperature is in degrees Celsius.
+	return (t);
 }
 
 //computes the free memory (from JeeLabs)
 int freeRam() {
-    int v;
-    temp = (int)&v;
-    return (int)&v - (__brkval == 0 ? (int)&__heap_start : (int)__brkval);
+	int v;
+	temp = (int)&v;
+	return (int)&v - (__brkval == 0 ? (int)&__heap_start : (int)__brkval);
 }
 
-unsigned long minutesConverter(uint16_t minutes)
-{
-    return (unsigned long)minutes * 60UL * 1000UL;
+unsigned long minutesConverter(uint16_t minutes) {
+	return (unsigned long)minutes * 60UL * 1000UL;
 }
